@@ -11,12 +11,12 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/agent-platform/gateway-service/internal/config"
-	"github.com/agent-platform/gateway-service/internal/handler"
-	"github.com/agent-platform/gateway-service/internal/mcp"
-	"github.com/agent-platform/gateway-service/internal/middleware"
-	"github.com/agent-platform/gateway-service/internal/proxy"
-	"github.com/agent-platform/gateway-service/internal/session"
+	"github.com/binbin3828/agent-platform/gateway-service/internal/config"
+	"github.com/binbin3828/agent-platform/gateway-service/internal/handler"
+	"github.com/binbin3828/agent-platform/gateway-service/internal/mcp"
+	"github.com/binbin3828/agent-platform/gateway-service/internal/middleware"
+	"github.com/binbin3828/agent-platform/gateway-service/internal/proxy"
+	"github.com/binbin3828/agent-platform/gateway-service/internal/session"
 )
 
 func main() {

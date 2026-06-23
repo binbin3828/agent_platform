@@ -1,4 +1,4 @@
-module github.com/agent-platform/gateway-service
+module github.com/binbin3828/agent-platform/gateway-service
 
 go 1.22
 

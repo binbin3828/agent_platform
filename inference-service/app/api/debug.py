@@ -1,13 +1,11 @@
-from fastapi import APIRouter
-from pydantic import BaseModel
-from app.core.embedder import Embedder
-from app.core.reranker import Reranker
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/api/v1/debug", tags=["debug"])
 
 
 class EmbedRequest(BaseModel):
-    texts: list[str]
+    texts: list[str] = Field(..., description="待向量化的文本列表", min_length=1)
 
 
 class EmbedResponse(BaseModel):
@@ -15,9 +13,9 @@ class EmbedResponse(BaseModel):
 
 
 class RerankRequest(BaseModel):
-    query: str
-    documents: list[str]
-    top_k: int = 5
+    query: str = Field(..., description="查询文本")
+    documents: list[str] = Field(..., description="待排序文档列表", min_length=1)
+    top_k: int = Field(5, description="返回top-k结果", ge=1, le=100)
 
 
 class RerankResponse(BaseModel):
@@ -26,6 +24,7 @@ class RerankResponse(BaseModel):
 
 @router.post("/embed", response_model=EmbedResponse)
 async def debug_embed(req: EmbedRequest):
+    from app.core.embedder import Embedder
     embedder = Embedder()
     vectors = await embedder.embed(req.texts)
     results = [
@@ -37,6 +36,7 @@ async def debug_embed(req: EmbedRequest):
 
 @router.post("/rerank", response_model=RerankResponse)
 async def debug_rerank(req: RerankRequest):
+    from app.core.reranker import Reranker
     reranker = Reranker()
     results = await reranker.rerank(req.query, req.documents, req.top_k)
     return RerankResponse(results=results)

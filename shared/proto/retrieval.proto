@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package retrieval;
 
-option go_package = "github.com/agent-platform/shared/proto/generated/go/retrieval";
+option go_package = "github.com/binbin3828/agent-platform/shared/proto/generated/go/retrieval";
 
 import "common.proto";
 

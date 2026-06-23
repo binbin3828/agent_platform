@@ -22,7 +22,9 @@ class Settings(BaseSettings):
     service_host: str = "0.0.0.0"
     rest_port: int = 8004
     grpc_port: int = 8005
-    workers: int = 1
+    metrics_port: int = 8006
+    grpc_workers: int = 10
+    inference_threads: int = 4
 
     embedding: EmbeddingConfig = EmbeddingConfig()
     reranker: RerankerConfig = RerankerConfig()
@@ -32,6 +34,7 @@ class Settings(BaseSettings):
     gpu_memory_fraction: float = 0.8
 
     model_hot_swap_enabled: bool = False
+    gpu_cache_cleanup_interval: int = 300
 
     log_level: str = "info"
 

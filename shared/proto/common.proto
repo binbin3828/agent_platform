@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package common;
 
-option go_package = "github.com/agent-platform/shared/proto/generated/go/common";
+option go_package = "github.com/binbin3828/agent-platform/shared/proto/generated/go/common";
 
 message ErrorDetail {
   int32 code = 1;
