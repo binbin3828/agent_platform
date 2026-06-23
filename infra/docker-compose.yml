@@ -1,0 +1,157 @@
+version: "3.8"
+
+services:
+  # ==================== 基础设施 ====================
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  opensearch:
+    image: opensearchproject/opensearch:2.12.0
+    ports:
+      - "9200:9200"
+      - "9600:9600"
+    environment:
+      - discovery.type=single-node
+      - OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g
+      - DISABLE_SECURITY_PLUGIN=true
+      - bootstrap.memory_lock=true
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - opensearch_data:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -q '\"status\":\"green\\|yellow\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  nebula-metad:
+    image: vesoft/nebula-metad:v3.6.0
+    volumes:
+      - nebula_meta_data:/data/meta
+    command:
+      - --local_config=false
+      - --port=9559
+      - --data_path=/data/meta
+      - --logtostderr=true
+      - --v=0
+
+  nebula-storaged:
+    image: vesoft/nebula-storaged:v3.6.0
+    volumes:
+      - nebula_storage_data:/data/storage
+    command:
+      - --local_config=false
+      - --port=9779
+      - --data_path=/data/storage
+      - --logtostderr=true
+      - --v=0
+    depends_on:
+      - nebula-metad
+
+  nebula-graphd:
+    image: vesoft/nebula-graphd:v3.6.0
+    ports:
+      - "9669:9669"
+      - "19669:19669"
+    environment:
+      - META_SERVER_ADDRS=nebula-metad:9559
+    command:
+      - --local_config=false
+      - --meta_server_addrs=nebula-metad:9559
+      - --port=9669
+      - --ws_http_port=19669
+      - --logtostderr=true
+      - --v=0
+    depends_on:
+      - nebula-metad
+      - nebula-storaged
+
+  # ==================== 应用服务 ====================
+
+  inference-service:
+    build:
+      context: ../inference-service
+      dockerfile: Dockerfile.cpu
+    ports:
+      - "8004:8004"
+      - "8005:8005"
+    environment:
+      - DEVICE=cpu
+      - INFERENCE_HOST=0.0.0.0
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+  graphrag-service:
+    build:
+      context: ../graphrag-service
+    ports:
+      - "8002:8002"
+      - "8003:8003"
+    environment:
+      - OPENSEARCH_HOST=http://opensearch:9200
+      - NEBULA_HOST=nebula-graphd
+      - INFERENCE_HOST=inference-service
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+    depends_on:
+      opensearch:
+        condition: service_healthy
+      inference-service:
+        condition: service_healthy
+
+  orchestrator-service:
+    build:
+      context: ../orchestrator-service
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_HOST=redis
+      - GRAPHRAG_HOST=graphrag-service
+      - INFERENCE_HOST=inference-service
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+      - GATEWAY_URL=http://gateway-service:8080
+    depends_on:
+      redis:
+        condition: service_healthy
+      graphrag-service:
+        condition: service_started
+
+  gateway-service:
+    build:
+      context: ../gateway-service
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+    environment:
+      - JWT_SECRET=${JWT_SECRET:-dev-jwt-secret}
+      - REDIS_HOST=redis
+      - ORCHESTRATOR_URL=http://orchestrator-service:8000
+    depends_on:
+      - orchestrator-service
+      - redis
+
+volumes:
+  redis_data:
+  opensearch_data:
+  nebula_meta_data:
+  nebula_storage_data:

@@ -1,0 +1,50 @@
+{
+  "name": "customer_service",
+  "display_name": "智能客服",
+  "description": "面向电商/金融客服团队，支持订单查询、退换货处理、政策问答",
+  "version": "1.0",
+  "schema": {
+    "vertex_types": ["Product", "Policy", "FAQ", "Order", "Customer"],
+    "edge_types": {
+      "applies_to":    {"src": "Policy",   "dst": "Product"},
+      "related_to":    {"src": "FAQ",      "dst": "Product"},
+      "placed_by":     {"src": "Order",    "dst": "Customer"},
+      "contains":      {"src": "Order",    "dst": "Product"},
+      "governed_by":   {"src": "Order",    "dst": "Policy"}
+    },
+    "vertex_properties": {
+      "Product":  ["id", "name", "category", "price", "stock"],
+      "Policy":   ["id", "title", "type", "content"],
+      "FAQ":      ["id", "question", "answer"],
+      "Order":    ["id", "status", "created_at", "total"],
+      "Customer": ["id", "name", "level"]
+    }
+  },
+  "agents": [
+    {
+      "name": "service_agent",
+      "description": "智能客服助手",
+      "system_prompt": "你是专业的智能客服助手。请根据产品知识库、退换货政策文档和FAQ回答用户问题。回答需准确、礼貌，引用相关政策原文，对于不确定的问题建议转接人工客服。",
+      "tools": ["knowledge_search", "graph_query"]
+    }
+  ],
+  "entity_types": [
+    {"name": "product",    "description": "商品名称", "examples": ["iPhone 16", "MacBook Pro"]},
+    {"name": "order",      "description": "订单号",   "examples": ["ORD20260001"]},
+    {"name": "policy",     "description": "政策名称", "examples": ["7天无理由退货", "价格保护"]},
+    {"name": "complaint",  "description": "投诉类型", "examples": ["物流慢", "商品破损"]},
+    {"name": "concept",    "description": "业务概念", "examples": ["预售", "拼团", "满减"]}
+  ],
+  "intent_map": {
+    "factual_query":       "hyde",
+    "analytical_query":    "multi_query",
+    "broad_exploration":   "step_back",
+    "graph_navigation":    "none",
+    "casual_chat":         "none",
+    "complaint_handling":  "hyde",
+    "order_inquiry":       "hyde",
+    "policy_inquiry":      "multi_query"
+  },
+  "few_shot_examples": [],
+  "default_rewrite_strategy": "multi_query"
+}

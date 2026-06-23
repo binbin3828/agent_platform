@@ -1,0 +1,49 @@
+service:
+  name: orchestrator-service
+  host: 0.0.0.0
+  port: 8000
+  workers: 4
+
+llm:
+  provider: deepseek
+  model: deepseek-v4-pro
+  api_key: ${DEEPSEEK_API_KEY}
+  base_url: https://api.deepseek.com
+  temperature: 0.1
+  max_tokens: 4096
+  timeout: 30
+
+graph:
+  max_reflection_rounds: 3
+  sufficiency_threshold: 0.7
+  handoff_enabled: false
+
+graphrag:
+  host: ${GRAPHRAG_HOST:localhost}
+  grpc_port: 8003
+  timeout: 10
+
+inference:
+  host: ${INFERENCE_HOST:localhost}
+  grpc_port: 8005
+  timeout: 5
+
+redis:
+  host: ${REDIS_HOST:localhost}
+  port: ${REDIS_PORT:6379}
+  password: ${REDIS_PASSWORD:}
+  db: 1
+  session_ttl: 3600
+
+gateway:
+  url: ${GATEWAY_URL:http://localhost:8080}
+
+features:
+  handoff_enabled: false
+  hallucination_enabled: true
+  llm_budget_enabled: false
+  langfuse_enabled: false
+
+logging:
+  level: ${LOG_LEVEL:info}
+  format: json

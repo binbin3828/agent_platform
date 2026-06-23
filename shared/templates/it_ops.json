@@ -1,0 +1,50 @@
+{
+  "name": "it_ops",
+  "display_name": "IT运维",
+  "description": "面向企业IT运维团队，支持故障排查、变更影响分析、知识问答",
+  "version": "1.0",
+  "schema": {
+    "vertex_types": ["Service", "Database", "Person", "Department", "Incident", "Solution"],
+    "edge_types": {
+      "depends_on":  {"src": "Service",    "dst": "Service"},
+      "connects_to": {"src": "Service",    "dst": "Database"},
+      "belongs_to":  {"src": "Person",     "dst": "Department"},
+      "caused_by":   {"src": "Incident",   "dst": "Service"},
+      "resolved_by": {"src": "Incident",   "dst": "Solution"},
+      "owns":        {"src": "Department", "dst": "Service"},
+      "monitors":    {"src": "Person",     "dst": "Service"}
+    },
+    "vertex_properties": {
+      "Service":   ["name", "language", "team", "status"],
+      "Database":  ["name", "type", "connections", "max_connections", "status"],
+      "Incident":  ["id", "title", "severity", "created_at", "status"],
+      "Solution":  ["id", "description", "applied_at"],
+      "Person":    ["name", "role"],
+      "Department": ["name"]
+    }
+  },
+  "agents": [
+    {
+      "name": "coordinator",
+      "description": "企业智能运维助手",
+      "system_prompt": "你是企业IT运维智能助手。请根据知识库中的运维文档、故障排查手册和系统架构信息回答用户问题。回答需引用来源，不做无依据的推测。",
+      "tools": ["knowledge_search", "graph_query"]
+    }
+  ],
+  "entity_types": [
+    {"name": "service",    "description": "微服务名称", "examples": ["订单服务", "库存服务"]},
+    {"name": "database",   "description": "数据库实例", "examples": ["MySQL主库", "Redis集群"]},
+    {"name": "person",     "description": "运维人员",   "examples": ["张三", "李四"]},
+    {"name": "department", "description": "运维团队",   "examples": ["交易组", "基础设施组"]},
+    {"name": "concept",    "description": "技术概念",   "examples": ["连接池", "慢查询", "OOM"]}
+  ],
+  "intent_map": {
+    "factual_query":     "hyde",
+    "analytical_query":  "multi_query",
+    "broad_exploration": "step_back",
+    "graph_navigation":  "none",
+    "casual_chat":       "none"
+  },
+  "few_shot_examples": [],
+  "default_rewrite_strategy": "multi_query"
+}

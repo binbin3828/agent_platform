@@ -1,0 +1,49 @@
+{
+  "name": "finance",
+  "display_name": "金融合规",
+  "description": "面向金融机构合规团队，支持法规查询、产品合规审查、风险评估",
+  "version": "1.0",
+  "schema": {
+    "vertex_types": ["Regulation", "Product", "Risk", "Review", "Department"],
+    "edge_types": {
+      "regulated_by":  {"src": "Product",    "dst": "Regulation"},
+      "exposes_to":    {"src": "Product",    "dst": "Risk"},
+      "reviewed_by":   {"src": "Product",    "dst": "Review"},
+      "owns":          {"src": "Department", "dst": "Product"},
+      "mitigates":     {"src": "Review",     "dst": "Risk"}
+    },
+    "vertex_properties": {
+      "Regulation": ["id", "title", "issuer", "effective_date", "status"],
+      "Product":    ["id", "name", "type", "risk_level", "status"],
+      "Risk":       ["id", "name", "level", "category"],
+      "Review":     ["id", "conclusion", "reviewer", "reviewed_at"],
+      "Department": ["name"]
+    }
+  },
+  "agents": [
+    {
+      "name": "compliance_agent",
+      "description": "金融合规审查专家",
+      "system_prompt": "你是金融合规审查专家。请根据法规文档和产品信息，对用户提出的合规问题进行专业分析。回答需引用具体法规条款，不做无依据的判断。",
+      "tools": ["knowledge_search", "graph_query"]
+    }
+  ],
+  "entity_types": [
+    {"name": "regulation",  "description": "法规名称", "examples": ["资管新规", "反洗钱法"]},
+    {"name": "product",     "description": "金融产品", "examples": ["XX理财产品", "XX基金"]},
+    {"name": "risk_type",   "description": "风险类型", "examples": ["信用风险", "流动性风险"]},
+    {"name": "department",  "description": "部门",     "examples": ["风控部", "合规部"]},
+    {"name": "concept",     "description": "业务概念", "examples": ["杠杆率", "拨备覆盖率"]}
+  ],
+  "intent_map": {
+    "factual_query":       "hyde",
+    "analytical_query":    "multi_query",
+    "broad_exploration":   "step_back",
+    "graph_navigation":    "none",
+    "casual_chat":         "none",
+    "compliance_check":    "multi_query",
+    "risk_assessment":     "step_back"
+  },
+  "few_shot_examples": [],
+  "default_rewrite_strategy": "multi_query"
+}

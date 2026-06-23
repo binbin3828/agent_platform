@@ -1,0 +1,33 @@
+service:
+  name: inference-service
+  host: 0.0.0.0
+  rest_port: 8004
+  grpc_port: 8005
+  workers: 1
+
+models:
+  embedding:
+    model_name: BAAI/bge-m3
+    device: ${DEVICE:cpu}
+    max_batch_size: 64
+    max_length: 512
+    normalize: true
+    dimension: 1024
+
+  reranker:
+    model_name: BAAI/bge-reranker-v2-m3
+    device: ${DEVICE:cpu}
+    max_batch_size: 32
+    max_length: 512
+
+gpu:
+  enabled: ${GPU_ENABLED:false}
+  device_id: ${CUDA_VISIBLE_DEVICES:0}
+  memory_fraction: 0.8
+
+features:
+  model_hot_swap: false
+
+logging:
+  level: ${LOG_LEVEL:info}
+  format: json

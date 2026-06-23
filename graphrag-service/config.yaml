@@ -1,0 +1,82 @@
+service:
+  name: graphrag-service
+  host: 0.0.0.0
+  rest_port: 8002
+  grpc_port: 8003
+
+llm:
+  provider: deepseek
+  model: deepseek-v4-pro
+  api_key: ${DEEPSEEK_API_KEY}
+  base_url: https://api.deepseek.com
+  temperature: 0.1
+  max_tokens: 2048
+  timeout: 30
+
+opensearch:
+  hosts:
+    - ${OPENSEARCH_HOST:http://localhost:9200}
+  auth:
+    username: ${OPENSEARCH_USER:admin}
+    password: ${OPENSEARCH_PASS:admin}
+  index_name: knowledge_base
+  vector_dimension: 1024
+  bm25_field: content
+  vector_field: embedding
+
+nebula:
+  hosts:
+    - ${NEBULA_HOST:localhost}:9669
+  user: ${NEBULA_USER:root}
+  password: ${NEBULA_PASSWORD:nebula}
+  space: knowledge_graph
+  max_hops: 2
+
+inference:
+  host: ${INFERENCE_HOST:localhost}
+  grpc_port: 8005
+  timeout: 5
+
+rewrite:
+  default_strategy: auto
+  hyde:
+    enabled: true
+    max_tokens: 256
+  multi_query:
+    enabled: true
+    num_queries: 3
+  step_back:
+    enabled: true
+
+retrieval:
+  top_k: 10
+  rrf_k: 60
+  min_score: 0.3
+  rrf_weights:
+    opensearch_vector: 1.0
+    opensearch_bm25: 0.8
+    nebula: 0.6
+
+rerank:
+  bge_reranker:
+    enabled: true
+    top_k: 5
+  llm_reranker:
+    enabled: false
+    threshold: 0.5
+
+nl2cypher:
+  enabled: false
+  max_retries: 3
+
+features:
+  handoff_enabled: false
+  nl2cypher_enabled: false
+  llm_reranker_enabled: false
+
+gateway:
+  url: ${GATEWAY_URL:http://localhost:8080}
+
+logging:
+  level: ${LOG_LEVEL:info}
+  format: json

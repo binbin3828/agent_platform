@@ -1,0 +1,51 @@
+service:
+  name: gateway-service
+  port: 8080
+  metrics_port: 9090
+
+auth:
+  jwt_secret: ${JWT_SECRET:dev-jwt-secret}
+  jwt_expiry: 24h
+  api_keys:
+    - ${API_KEY_1:dev-api-key}
+
+rate_limit:
+  global:
+    enabled: true
+    rate: 100
+    burst: 200
+  per_tool:
+    knowledge_search: {rate: 20, burst: 40}
+    knowledge_search_stream: {rate: 10, burst: 20}
+    graph_query: {rate: 10, burst: 20}
+
+retry:
+  max_retries: 3
+  initial_interval: 500ms
+  max_interval: 5s
+  multiplier: 2.0
+  retryable_codes: [10003, 20001]
+
+session:
+  ttl: 60m
+  cleanup_interval: 5m
+
+upstream:
+  orchestrator:
+    url: ${ORCHESTRATOR_URL:http://localhost:8000}
+    timeout: 30s
+    stream_timeout: 120s
+
+redis:
+  host: ${REDIS_HOST:localhost}
+  port: ${REDIS_PORT:6379}
+  password: ${REDIS_PASSWORD:}
+  db: 0
+
+mcp:
+  server_name: agent-platform-gateway
+  server_version: 1.0.0
+
+logging:
+  level: ${LOG_LEVEL:info}
+  format: json

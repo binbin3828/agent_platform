@@ -1,0 +1,102 @@
+syntax = "proto3";
+
+package retrieval;
+
+option go_package = "github.com/agent-platform/shared/proto/generated/go/retrieval";
+
+import "common.proto";
+
+// ===== 检索请求/响应 =====
+
+message RetrieveRequest {
+  string query = 1;
+  string rewrite_strategy = 2;   // hyde / multi_query / step_back / auto / none
+  int32 top_k = 3;               // 召回数量，默认10
+  bool enable_graph = 4;         // 是否启用图谱检索
+  bool enable_rerank = 5;        // 是否启用精排
+  string session_id = 6;         // 会话ID，用于上下文
+  string project_id = 7;         // 项目ID（v0.2 多租户隔离）
+  string template_name = 8;      // 行业模板名称（v0.2 模板感知）
+}
+
+message RetrieveResponse {
+  repeated RetrievedDocument documents = 1;
+  string rewritten_query = 2;     // 改写后的查询
+  common.ErrorDetail error = 3;
+}
+
+message RetrievedDocument {
+  string doc_id = 1;
+  string content = 2;
+  string source = 3;              // opensearch / nebula / bm25
+  float score = 4;
+  float rerank_score = 5;         // 精排分数
+  map<string, string> metadata = 6;
+}
+
+// ===== NL2Cypher请求/响应（v0.2 实现，MVP 返回 UNIMPLEMENTED）=====
+
+message NL2CypherRequest {
+  string natural_language = 1;
+  int32 max_retries = 2;          // 最大纠错次数，默认3
+  string session_id = 3;
+  string project_id = 4;          // v0.2 多租户
+  string template_name = 5;       // v0.2 模板感知
+}
+
+message NL2CypherResponse {
+  string cypher = 1;
+  string query_result = 2;        // Cypher执行结果(JSON)
+  bool is_valid = 3;
+  repeated string correction_log = 4;
+  common.ErrorDetail error = 5;
+}
+
+// ===== Embedding请求/响应 =====
+
+message EmbeddingRequest {
+  repeated string texts = 1;
+}
+
+message EmbeddingResponse {
+  repeated EmbeddingResult results = 1;
+  common.ErrorDetail error = 2;
+}
+
+message EmbeddingResult {
+  repeated float vector = 1;
+}
+
+// ===== Rerank请求/响应 =====
+
+message RerankRequest {
+  string query = 1;
+  repeated string documents = 2;
+  int32 top_k = 3;                // 返回top_k个
+}
+
+message RerankResponse {
+  repeated RerankResult results = 1;
+  common.ErrorDetail error = 2;
+}
+
+message RerankResult {
+  int32 index = 1;                // 原始文档索引
+  float score = 2;
+  string document = 3;
+}
+
+// ===== 服务定义 =====
+
+service RetrievalService {
+  rpc Retrieve(RetrieveRequest) returns (RetrieveResponse);
+  // v0.2: NL2Cypher 自然语言转图谱查询
+  rpc NL2Cypher(NL2CypherRequest) returns (NL2CypherResponse);
+}
+
+service InferenceService {
+  rpc Embed(EmbeddingRequest) returns (EmbeddingResponse);
+  rpc Rerank(RerankRequest) returns (RerankResponse);
+  rpc EmbedBatch(EmbeddingRequest) returns (EmbeddingResponse);
+  rpc RerankBatch(RerankRequest) returns (RerankResponse);
+}
