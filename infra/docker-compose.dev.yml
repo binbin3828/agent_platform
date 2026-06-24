@@ -1,0 +1,11 @@
+# ============================================================
+# 开发环境覆盖 — 模型从主机加载，避免每次重建镜像时下载
+# 使用: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# ============================================================
+services:
+  inference-service:
+    volumes:
+      # 挂载主机 ModelScope 缓存目录到容器内
+      - ${HOME:-~}/.cache/modelscope:/opt/models:ro
+    environment:
+      - INF_MODELSCOPE_CACHE=/opt/models

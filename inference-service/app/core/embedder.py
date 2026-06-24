@@ -22,12 +22,13 @@ class Embedder:
     async def embed(self, texts: list[str]) -> list[list[float]]:
         loop = asyncio.get_event_loop()
         start = time.time()
+        device_str = str(self.model.device)
         try:
             result = await loop.run_in_executor(_embed_executor, self._sync_embed, texts)
-            embed_counter.labels(device=self.model.device.type).inc()
+            embed_counter.labels(device=device_str).inc()
             return result
         finally:
-            embed_latency.labels(device=self.model.device.type).observe(time.time() - start)
+            embed_latency.labels(device=device_str).observe(time.time() - start)
 
     def _sync_embed(self, texts: list[str]) -> list[list[float]]:
         embeddings = self.model.encode(

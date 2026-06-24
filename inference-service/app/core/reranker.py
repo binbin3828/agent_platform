@@ -22,14 +22,16 @@ class Reranker:
     async def rerank(self, query: str, documents: list[str], top_k: int = 5) -> list[dict]:
         loop = asyncio.get_event_loop()
         start = time.time()
+        device = getattr(self.model, 'device', None)
+        device_str = str(device) if device else "cpu"
         try:
             result = await loop.run_in_executor(
                 _rerank_executor, self._sync_rerank, query, documents, top_k,
             )
-            rerank_counter.labels(device=self.model.device.type).inc()
+            rerank_counter.labels(device=device_str).inc()
             return result
         finally:
-            rerank_latency.labels(device=self.model.device.type).observe(time.time() - start)
+            rerank_latency.labels(device=device_str).observe(time.time() - start)
 
     def _sync_rerank(self, query: str, documents: list[str], top_k: int) -> list[dict]:
         pairs = [[query, doc] for doc in documents]

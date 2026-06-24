@@ -92,9 +92,10 @@ services:
     ports:
       - "8004:8004"
       - "8005:8005"
+      - "8006:8006"
     environment:
       - DEVICE=cpu
-      - INFERENCE_HOST=0.0.0.0
+      - INF_MODELSCOPE_CACHE=/opt/models
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8004/api/v1/health"]
       interval: 30s

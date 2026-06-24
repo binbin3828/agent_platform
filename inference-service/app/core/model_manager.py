@@ -1,3 +1,4 @@
+import os
 import torch
 import logging
 from threading import Lock
@@ -42,24 +43,38 @@ class ModelManager:
             return "cuda"
         return "cpu"
 
+    def _resolve_model_path(self, model_name: str, local_path: str = "") -> str:
+        if local_path:
+            if not os.path.isdir(local_path):
+                raise FileNotFoundError(f"Model path not found: {local_path}")
+            return local_path
+
+        modelscope_cache = settings.modelscope_cache
+        scope_path = os.path.join(modelscope_cache, model_name)
+        if os.path.isdir(scope_path):
+            logger.info(f"Using cached model: {scope_path}")
+            return scope_path
+
+        raise FileNotFoundError(
+            f"Model '{model_name}' not found at {scope_path}. "
+            f"Please run 'python models/download.py' to download the model."
+        )
+
     def load_models(self):
         from sentence_transformers import SentenceTransformer
         from FlagEmbedding import FlagReranker
 
+        embed_path = self._resolve_model_path(settings.embedding.model_name, settings.embedding.model_path)
+        rerank_path = self._resolve_model_path(settings.reranker.model_name, settings.reranker.model_path)
+
         with self._model_lock:
-            logger.info(f"Loading embedding model: {settings.embedding.model_name} on {self.device}")
-            self.embedding_model = SentenceTransformer(
-                settings.embedding.model_name,
-                device=self.device,
-            )
+            logger.info(f"Loading embedding model: {embed_path} on {self.device}")
+            self.embedding_model = SentenceTransformer(embed_path, device=self.device)
             self.embedding_model.max_seq_length = settings.embedding.max_length
             self._embedding_model_name = settings.embedding.model_name
 
-            logger.info(f"Loading reranker model: {settings.reranker.model_name} on {self.device}")
-            self.reranker_model = FlagReranker(
-                settings.reranker.model_name,
-                device=self.device,
-            )
+            logger.info(f"Loading reranker model: {rerank_path} on {self.device}")
+            self.reranker_model = FlagReranker(rerank_path, device=self.device)
             self._reranker_model_name = settings.reranker.model_name
 
         logger.info("All models loaded successfully")

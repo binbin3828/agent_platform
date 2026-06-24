@@ -1,4 +1,11 @@
+import os
+
 from pydantic_settings import BaseSettings
+
+_MODELS_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "models",
+)
 
 
 class EmbeddingConfig(BaseSettings):
@@ -8,6 +15,7 @@ class EmbeddingConfig(BaseSettings):
     max_length: int = 512
     normalize: bool = True
     dimension: int = 1024
+    model_path: str = ""  # 本地模型路径，优先级高于 model_name
 
 
 class RerankerConfig(BaseSettings):
@@ -15,6 +23,7 @@ class RerankerConfig(BaseSettings):
     device: str = "cpu"
     max_batch_size: int = 32
     max_length: int = 512
+    model_path: str = ""  # 本地模型路径，优先级高于 model_name
 
 
 class Settings(BaseSettings):
@@ -36,6 +45,8 @@ class Settings(BaseSettings):
     model_hot_swap_enabled: bool = False
     gpu_cache_cleanup_interval: int = 300
 
+    modelscope_cache: str = _MODELS_DIR  # 模型缓存目录，默认 ./models/
+
     log_level: str = "info"
 
     class Config:
@@ -44,3 +55,4 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
